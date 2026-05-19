@@ -11,45 +11,45 @@ Zero-cost 8-engine web search for AI agents. Designed as a Serper (Google) compl
 | Cross-validation | Same query across multiple indexes = higher confidence |
 | Zero per-query cost | Self-hosted, no API billing |
 
-## Prerequisites
+## For Humans
 
-- Docker (Desktop or Engine)
-- Python 3.9+
-- Claude Code (for MCP integration)
-
-## Install
+### One-command setup
 
 ```bash
-# 1. Clone
 git clone https://github.com/brandnewmax/searxng-research-stack.git
 cd searxng-research-stack
-
-# 2. Install Python deps
-pip install httpx mcp
-
-# 3. Start SearXNG
-docker compose up -d
-
-# 4. Verify (should return JSON results)
-curl "http://localhost:8080/search?q=test&format=json"
+bash setup.sh
 ```
 
-## Connect to Claude Code
+That's it. The script checks Docker/Python, installs deps, starts SearXNG, waits for it to be healthy, and registers the MCP server with Claude Code.
+
+Prerequisites: Docker Desktop, Python 3.9+.
+
+### Manual setup (if you prefer)
 
 ```bash
-# Basic (search + compare tools)
-claude mcp add searxng-search \
-  -e SEARXNG_URL=http://localhost:8080 \
-  -- python3 $(pwd)/mcp-server/server.py
-
-# With Jina Reranker (enables search_and_rerank tool)
-claude mcp add searxng-search \
-  -e SEARXNG_URL=http://localhost:8080 \
-  -e JINA_API_KEY=jina_xxx \
-  -- python3 $(pwd)/mcp-server/server.py
+git clone https://github.com/brandnewmax/searxng-research-stack.git
+cd searxng-research-stack
+pip install httpx mcp
+docker compose up -d
+claude mcp add searxng-search -e SEARXNG_URL=http://localhost:8080 -- python3 $(pwd)/mcp-server/server.py
 ```
 
-Restart Claude Code or start a new session. The server will auto-connect.
+## For Claude Code (self-install)
+
+If you are Claude Code and a user has pointed you at this repo, run:
+
+```bash
+bash setup.sh
+```
+
+Then verify:
+
+```bash
+claude mcp get searxng-search
+```
+
+If Docker is not installed, tell the user to install Docker Desktop first. If `claude mcp add` fails, show the user the manual setup command from the section above.
 
 ## MCP Tools
 
