@@ -1,0 +1,74 @@
+use_default_settings: true
+
+server:
+  secret_key: "dev-secret-key-change-in-production"
+  bind_address: "0.0.0.0"
+  limiter: false
+  public_instance: false
+
+search:
+  formats: [html, json]
+
+outgoing:
+  request_timeout: 10.0
+  max_request_timeout: 20.0
+  pool_connections: 3
+  pool_maxsize: 3
+  max_retries: 1
+  retry_on_timeout: false
+
+engines:
+  - name: google
+    disabled: true
+  - name: duckduckgo
+    disabled: true
+  - name: startpage
+    disabled: true
+  - name: bing
+    disabled: true
+  - name: qwant
+    disabled: true
+  - name: mwmbl
+    disabled: true
+  - name: yep
+    disabled: true
+  - name: yahoo
+    disabled: true
+  - name: pubmed
+    disabled: true
+  - name: arxiv
+    disabled: true
+  - name: google_scholar
+    disabled: true
+  - name: semantic_scholar
+    disabled: true
+
+  # Web — 4 independent indexes
+  - name: brave
+    disabled: false
+    timeout: 7.0
+  - name: mojeek
+    disabled: false
+    timeout: 7.0
+  - name: presearch
+    disabled: false
+    timeout: 7.0
+  - name: marginalia
+    disabled: false
+    timeout: 7.0
+
+  # Knowledge
+  - name: wikipedia
+    disabled: false
+    timeout: 5.0
+  - name: wikidata
+    disabled: false
+    timeout: 5.0
+
+  # News
+  - name: google_news
+    disabled: false
+    timeout: 7.0
+  - name: bing_news
+    disabled: false
+    timeout: 7.0
