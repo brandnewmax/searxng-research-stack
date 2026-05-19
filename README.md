@@ -1,47 +1,126 @@
 # SearXNG Research Stack
 
-Zero-cost multi-engine search for AI market research. Drop-in complement to Google/Serper.
+Zero-cost 8-engine web search for AI agents. Designed as a Serper (Google) complement for market research — surfaces competitors, distributors, and industry content that Google SEO buries.
 
-## Quick Start
+## What this gives you
+
+| vs plain Google/Serper | Why it matters |
+|---|---|
+| 4 independent web indexes | Brave, Mojeek, Presearch, Marginalia each rank differently |
+| No SEO bubble | Finds non-optimized industry pages Google hides |
+| Cross-validation | Same query across multiple indexes = higher confidence |
+| Zero per-query cost | Self-hosted, no API billing |
+
+## Prerequisites
+
+- Docker (Desktop or Engine)
+- Python 3.9+
+- Claude Code (for MCP integration)
+
+## Install
 
 ```bash
-# 1. Start SearXNG
+# 1. Clone
+git clone https://github.com/brandnewmax/searxng-research-stack.git
+cd searxng-research-stack
+
+# 2. Install Python deps
+pip install httpx mcp
+
+# 3. Start SearXNG
 docker compose up -d
 
-# 2. Verify
+# 4. Verify (should return JSON results)
 curl "http://localhost:8080/search?q=test&format=json"
 ```
 
-## Add to Claude Code
+## Connect to Claude Code
 
 ```bash
-claude mcp add searxng-search -e SEARXNG_URL=http://localhost:8080 -- python3 mcp-server/server.py
+# Basic (search + compare tools)
+claude mcp add searxng-search \
+  -e SEARXNG_URL=http://localhost:8080 \
+  -- python3 $(pwd)/mcp-server/server.py
+
+# With Jina Reranker (enables search_and_rerank tool)
+claude mcp add searxng-search \
+  -e SEARXNG_URL=http://localhost:8080 \
+  -e JINA_API_KEY=jina_xxx \
+  -- python3 $(pwd)/mcp-server/server.py
 ```
 
-(Add `-e JINA_API_KEY=your_key` for semantic reranking)
-
-## Engines
-
-| Engine | Type | Status |
-|--------|------|--------|
-| Brave | 30B+ independent index | Working |
-| Mojeek | UK independent index | Working |
-| Presearch | Decentralized | Working |
-| Marginalia | Non-commercial sites | Working |
-| Wikipedia | Knowledge base | Working |
-| Wikidata | Structured data | Working |
-| Google News | Real-time news | Working |
-| Bing News | Real-time news | Working |
+Restart Claude Code or start a new session. The server will auto-connect.
 
 ## MCP Tools
 
-| Tool | What |
-|------|------|
-| `search` | Multi-engine search |
-| `search_compare` | Group results by engine for cross-validation |
-| `search_and_rerank` | Search + Jina semantic rerank (needs API key) |
-| `check_engines` | View engine health |
+### `search` — Multi-engine web search
+
+```
+query: Germany beauty equipment distributor medical aesthetic clinic
+```
+
+Returns structured results with engine labels (`[brave]`, `[mojeek]`, `[presearch]`), relevance scores, and which specific engines surfaced each result.
+
+**When to use**: competitor discovery, distributor hunting, finding pages that don't rank on Google.
+
+### `search_compare` — Cross-validation mode
+
+Same query, results grouped by engine. Diff the `[brave]` column against Serper to spot what Google missed.
+
+**When to use**: verifying R1 conclusions against independent sources.
+
+### `search_and_rerank` — Semantic reranking
+
+SearXNG raw results → Jina Reranker re-ranks by semantic relevance. Requires `JINA_API_KEY`.
+
+**When to use**: deep research, ambiguous queries where keyword match isn't enough.
+
+### `check_engines` — Health check
+
+Shows which engines are active and which are rate-limited.
+
+## Usage pattern (with Serper)
+
+```
+Market size / trends  → Serper (Google wins here)
+Competitor discovery  → search_compare (both, compare)
+Distributor hunting   → search (SearXNG wins here)
+Cross-validation      → search_compare (diff the results)
+Deep dive             → search_and_rerank (semantic ranking)
+```
+
+## Engines
+
+| Engine | Type | Unique value |
+|--------|------|-------------|
+| Brave | 30B+ independent index | Different ranking from Google |
+| Mojeek | UK independent index | Strong on B2B/industrial content |
+| Presearch | Decentralized | Community-curated ranking |
+| Marginalia | Non-commercial sites | Finds niche players without SEO |
+| Wikipedia | Knowledge base | Industry definitions, company backgrounds |
+| Wikidata | Structured data | Machine-readable facts |
+| Google News | Real-time news | Industry updates, trade shows |
+| Bing News | Real-time news | Alternative news ranking |
+
+## Troubleshooting
+
+**Docker not running?**
+```bash
+open -a Docker  # macOS
+```
+
+**No results from engines?**
+```bash
+curl "http://localhost:8080/search?q=test&format=json" | python3 -c "import sys,json; d=json.load(sys.stdin); print('Failed engines:', d.get('unresponsive_engines',[]))"
+```
+
+Rate limits reset automatically after 2-5 minutes. The MCP server has a 5-minute cache and 3-second throttle to minimize this.
+
+**Container won't start?**
+```bash
+docker compose down && docker compose up -d
+```
 
 ## Cost
 
-$0. Serper is fixed-cost MCP, SearXNG is self-hosted, Jina is ~$0.02/project.
+$0. Serper is fixed-cost via MCP. SearXNG runs on your machine. Jina Reranker (optional) costs ~$0.045 per million tokens — less than $0.02 for a complete research project.
